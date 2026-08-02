@@ -76,17 +76,29 @@ func getBatteryLevel(port serial.Port, side string, ch <-chan int, errCh <-chan 
 	}
 }
 
+func openSerialCom(name string) (serial.Port, error) {
+	mode := &serial.Mode{
+		BaudRate: 9600,
+		Parity:   serial.NoParity,
+		DataBits: 8,
+		StopBits: serial.OneStopBit,
+	}
+
+	return serial.Open(name, mode)
+}
+
 func main() {
 	dev, err := findKeyboardDev()
 	if err != nil {
 		log.Fatal("Could not find keyboard:", err)
 	}
-	mode := &serial.Mode{BaudRate: 9600}
-	port, err := serial.Open(dev, mode)
-	if err != nil {
-		log.Fatal("failed to open port:", err)
+
+	port, errPort := openSerialCom(dev)
+	if errPort != nil {
+		log.Fatal(errPort)
 	}
 	defer port.Close()
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
