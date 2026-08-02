@@ -17,7 +17,7 @@ func findKeyboardDev() (string, error) {
 	}
 
 	if out == nil {
-		return "", fmt.Errorf("dygma defy or raise 2 keyboard not found")
+		return "", errNoBoardFound
 	}
 
 	strout := string(out)
@@ -25,7 +25,7 @@ func findKeyboardDev() (string, error) {
 	matches := re.FindStringSubmatch(strout)
 
 	if len(matches) < 1 {
-		return "", fmt.Errorf("dygma defy or raise 2 keyboard not found")
+		return "", errNoBoardFound
 	}
 
 	return fmt.Sprintf("/dev/cu.%s", matches[0]), nil

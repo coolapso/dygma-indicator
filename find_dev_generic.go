@@ -2,11 +2,7 @@
 
 package main
 
-import (
-	"fmt"
-	"go.bug.st/serial/enumerator"
-	"slices"
-)
+import "go.bug.st/serial/enumerator"
 
 func findKeyboardDev() (string, error) {
 	ports, err := enumerator.GetDetailedPortsList()
@@ -15,14 +11,15 @@ func findKeyboardDev() (string, error) {
 	}
 
 	if len(ports) == 0 {
-		return "", fmt.Errorf("dygma defy or raise 2 keyboard not found")
+		return "", errNoBoardFound
 	}
 
 	for _, port := range ports {
-		if slices.Contains(vendorIds, port.VID) {
-			return port.Name, err
+		switch port.VID {
+		case "1209", "35EF":
+			return port.Name, nil
 		}
 	}
 
-	return "", fmt.Errorf("no device found")
+	return "", errNoBoardFound
 }

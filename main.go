@@ -1,19 +1,26 @@
 package main
 
 import (
-	"bytes"
-	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
-	"strconv"
-	"strings"
 
 	"go.bug.st/serial"
 )
 
-var vendorIds = []string{"1209", "35ef"}
+type side int
+
+const (
+	leftSide side = iota
+	rightSide
+)
+
+var (
+	errNoBoardFound    = errors.New("dygma defy or raise 2 keyboard not found")
+	errNoReadAvailable = errors.New("no battery level read")
+)
 
 type batteryLevel struct {
 	Left  int `json:"left"`
@@ -27,50 +34,54 @@ type WaybarOutput struct {
 	Percentage int    `json:"percentage"`
 }
 
-func readFromPort(ctx context.Context, port serial.Port, ch chan<- int, errCh chan<- error) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		default:
-			buff := make([]byte, 4)
-			n, err := port.Read(buff)
-			if err != nil {
-				if err.Error() != "EOF" {
-					errCh <- fmt.Errorf("error reading from port: %w", err)
-					return
-				}
-				continue
-			}
-
-			if n > 0 {
-				response := strings.TrimSuffix(string(bytes.TrimSpace(buff[:n])), ".")
-				if response == "" {
-					continue
-				}
-				v, err := strconv.Atoi(response)
-				if err != nil {
-					errCh <- fmt.Errorf("failed to parse %q", response)
-					return
-				}
-				ch <- v
-			}
-		}
+func parseBuffer(buff []byte) int {
+	v := 0
+	for _, b := range buff {
+		v = v*10 + int(b-'0')
 	}
+
+	return v
 }
 
-func getBatteryLevel(port serial.Port, side string, ch <-chan int, errCh <-chan error) (int, error) {
-	command := "wireless.battery." + side + ".level\n"
-	if _, err := port.Write([]byte(command)); err != nil {
-		return 0, fmt.Errorf("failed to send command to keyboard: %v", err)
+func getBatteryLevel(port serial.Port, buffer []byte, s side) (int, error) {
+	var sideStr string
+	switch s {
+	case leftSide:
+		sideStr = "left"
+	case rightSide:
+		sideStr = "right"
 	}
-
-	select {
-	case level := <-ch:
-		return level, nil
-	case err := <-errCh:
+	if _, err := port.Write([]byte("wireless.battery." + sideStr + ".level\n")); err != nil {
 		return 0, err
 	}
+
+	n, err := port.Read(buffer)
+	if err != nil {
+		return 0, err
+	}
+
+	if n < 2 {
+		return 0, errNoReadAvailable
+	}
+
+	for i := range n {
+		if buffer[i] == 32 {
+			return parseBuffer(buffer[:i]), nil
+		}
+	}
+
+	return 0, errNoReadAvailable
+}
+
+func openSerialCom(name string) (serial.Port, error) {
+	mode := &serial.Mode{
+		BaudRate: 9600,
+		Parity:   serial.NoParity,
+		DataBits: 8,
+		StopBits: serial.OneStopBit,
+	}
+
+	return serial.Open(name, mode)
 }
 
 func main() {
@@ -78,35 +89,31 @@ func main() {
 	if err != nil {
 		log.Fatal("Could not find keyboard:", err)
 	}
-	mode := &serial.Mode{BaudRate: 9600}
-	port, err := serial.Open(dev, mode)
-	if err != nil {
-		log.Fatal("failed to open port:", err)
+
+	port, errPort := openSerialCom(dev)
+	if errPort != nil {
+		log.Fatal(errPort)
 	}
-	defer port.Close()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 
-	ch := make(chan int)
-	errCh := make(chan error, 1)
-	go readFromPort(ctx, port, ch, errCh)
+	var battery batteryLevel
+	var buff [8]byte
+	var level, exit int
 
-	battery := batteryLevel{}
-	var level int
-	var exit int
-	level, err = getBatteryLevel(port, "left", ch, errCh)
+	level, err = getBatteryLevel(port, buff[:], leftSide)
 	if err != nil {
 		log.Print("failed to get left battery level:", err)
 		exit = 1
 	}
 	battery.Left = level
 
-	level, err = getBatteryLevel(port, "right", ch, errCh)
+	level, err = getBatteryLevel(port, buff[:], rightSide)
 	if err != nil {
 		log.Print("failed to get right battery level:", err)
 		exit = 1
 	}
 	battery.Right = level
+
+	port.Close()
 
 	output := WaybarOutput{
 		Text:       fmt.Sprintf("L:%d%% R:%d%%", battery.Left, battery.Right),
