@@ -57,7 +57,7 @@ func getBatteryLevel(port serial.Port, buffer []byte, s side) (int, error) {
 
 	n, err := port.Read(buffer)
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 
 	if n < 2 {
@@ -95,10 +95,9 @@ func main() {
 		log.Fatal(errPort)
 	}
 
+	var battery batteryLevel
 	var buff [8]byte
-	var level int
-	var exit int
-	battery := batteryLevel{}
+	var level, exit int
 
 	level, err = getBatteryLevel(port, buff[:], leftSide)
 	if err != nil {
