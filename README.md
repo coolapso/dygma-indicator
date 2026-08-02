@@ -35,7 +35,7 @@ On Arch linux you can use the AUR `dygma-indicator-bin`
 
 ### Linux Script
 
-It is also impossible to install on any linux distro with the installation script
+It is also possible to install on any linux distro with the installation script
 
 #### Latest version
 
