@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -13,7 +14,9 @@ import (
 	"go.bug.st/serial"
 )
 
-var vendorIds = []string{"1209", "35ef"}
+var (
+	errNoBoardFound = errors.New("dygma defy or raise 2 keyboard not found")
+)
 
 type batteryLevel struct {
 	Left  int `json:"left"`
