@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go.bug.st/serial/enumerator"
 	"slices"
+	"strings"
 )
 
 func findKeyboardDev() (string, error) {
@@ -19,7 +20,8 @@ func findKeyboardDev() (string, error) {
 	}
 
 	for _, port := range ports {
-		if slices.Contains(vendorIds, port.VID) {
+		// The case of the VID depends on the serial library version.
+		if slices.Contains(vendorIds, strings.ToLower(port.VID)) {
 			return port.Name, err
 		}
 	}
