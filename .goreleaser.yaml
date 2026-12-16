@@ -25,6 +25,21 @@ aurs:
       name: goreleaserbot
       email: bot@goreleaser.com
 
+brews:
+  - name: dygma-indicator
+    homepage: "https://github.com/coolapso/dygma-indicator"
+    description: "Simple CLI utility to get the battery level of Dygma keyboards"
+    license: "MIT"
+    directory: Formula
+    repository:
+      owner: coolapso
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    # The binary takes no flags and needs a keyboard plugged in, so the test
+    # only checks that it was installed.
+    test: |
+      assert_predicate bin/"dygma-indicator", :executable?
+
 announce:
   discord:
     enabled: true

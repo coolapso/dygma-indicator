@@ -23,6 +23,14 @@ This tool is mainly intended for and tested on linux, but it may work on other p
 
 On Arch linux you can use the AUR `dygma-indicator-bin`
 
+### Homebrew
+
+On macOS and linux you can install it from the [coolapso tap](https://github.com/coolapso/homebrew-tap)
+
+```
+brew install coolapso/tap/dygma-indicator
+```
+
 ### Go Install
 
 #### Latest version
